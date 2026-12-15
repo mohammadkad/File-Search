@@ -1,0 +1,10 @@
+Flask>=3.0
+openpyxl>=3.1          # .xlsx / .xlsm
+xlrd>=2.0              # .xls
+pyxlsb>=1.0            # .xlsb
+python-pptx>=1.0       # .pptx
+pypdfium2>=4.30        # PDF text + page rendering
+Pillow>=10.0           # images
+pytesseract>=0.3.10    # OCR (also needs the Tesseract program installed)
+access-parser>=0.0.6   # .mdb / .accdb (pure Python; mdbtools is used instead when installed)
+charset-normalizer>=3.0

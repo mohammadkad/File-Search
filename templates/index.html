@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FileSearch</title>
+<link rel="preload" href="{{ url_for('static', filename='fonts/Vazirmatn.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1 data-i="title">FileSearch</h1>
+      <span data-i="subtitle"></span>
+    </div>
+    <div class="grow"></div>
+    <div class="seg" role="group" aria-label="Language">
+      <button id="lang-en" type="button" aria-pressed="true">English</button>
+      <button id="lang-fa" type="button" aria-pressed="false">فارسی</button>
+    </div>
+    <button id="theme" class="btn sm" type="button" data-i="theme">Theme</button>
+  </header>
+
+  <div class="main" id="main">
+    <!-- ===================== settings ===================== -->
+    <aside class="pane side" id="side">
+      <section>
+        <h3 data-i="s_where">Where</h3>
+        <label class="field"><span data-i="folder">Folder</span>
+          <div class="row">
+            <input type="text" id="path" class="ltr" spellcheck="false" placeholder="/home/me/documents   |   C:\Users\me\Documents">
+            <button class="btn" id="browse" type="button" data-i="browse">Browse…</button>
+          </div>
+        </label>
+        <label class="chk"><input type="checkbox" id="recursive" checked><span data-i="recursive">Include sub-folders</span></label>
+        <label class="chk"><input type="checkbox" id="skip_hidden" checked><span data-i="skip_hidden">Skip hidden folders</span></label>
+      </section>
+
+      <section>
+        <h3 data-i="s_what">What</h3>
+        <label class="field"><span data-i="keywords">Keywords</span>
+          <textarea id="keywords" spellcheck="false" dir="auto" data-ph="kw_ph"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="field"><span data-i="mode">Match as</span>
+            <select id="mode">
+              <option value="regex" data-i="m_regex">Regular expression</option>
+              <option value="plain" data-i="m_plain">Plain text</option>
+              <option value="word" data-i="m_word">Whole word</option>
+            </select>
+          </label>
+          <label class="field"><span data-i="logic">Combine</span>
+            <select id="logic">
+              <option value="any" data-i="l_any">Any keyword</option>
+              <option value="all" data-i="l_all">All keywords in a file</option>
+            </select>
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="ignore_case" checked><span data-i="ignore_case">Ignore case</span></label>
+        <label class="chk"><input type="checkbox" id="persian_norm" checked>
+          <span><span data-i="persian_norm">Persian / Arabic normalisation</span><small data-i="persian_norm_h"></small></span></label>
+        <label class="chk"><input type="checkbox" id="search_names" checked><span data-i="search_names">Search file and folder names</span></label>
+        <label class="chk"><input type="checkbox" id="search_content" checked><span data-i="search_content">Search file contents</span></label>
+        <label class="chk"><input type="checkbox" id="sniff_unknown" checked><span data-i="sniff">Read unknown extensions if they look like text</span></label>
+      </section>
+
+      <section>
+        <h3 data-i="s_mods">File readers</h3>
+        <div class="row" style="margin-bottom:6px">
+          <button class="btn sm" id="mods-all" type="button" data-i="all">Select all</button>
+          <button class="btn sm" id="mods-none" type="button" data-i="none">None</button>
+        </div>
+        <div class="mods" id="mods"></div>
+        <div id="ocr-opts" hidden>
+          <label class="field" style="margin-top:10px"><span data-i="ocr_langs">OCR languages (e.g. fas+eng)</span>
+            <input type="text" id="ocr_langs" class="ltr" list="ocr-list" spellcheck="false">
+            <datalist id="ocr-list"></datalist>
+          </label>
+          <div class="note warn" id="ocr-warn" hidden></div>
+        </div>
+      </section>
+
+      <section>
+        <details class="adv">
+          <summary data-i="advanced">Advanced</summary>
+          <label class="field"><span data-i="ext_filter">Only these extensions (comma separated)</span>
+            <input type="text" id="extensions" class="ltr" placeholder="pdf, docx, xlsx" spellcheck="false"></label>
+          <div class="grid2">
+            <label class="field"><span data-i="max_hits">Max matches per file</span><input type="number" id="max_hits" min="1" max="5000" value="300"></label>
+            <label class="field"><span data-i="max_size">Max file size (MB)</span><input type="number" id="max_size_mb" min="1" max="8192" value="300"></label>
+            <label class="field"><span data-i="max_sec">Time limit per file (s)</span><input type="number" id="max_seconds" min="5" max="3600" value="240"></label>
+            <label class="field"><span data-i="workers">Parallel workers</span><input type="number" id="workers" min="1" max="16" value="4"></label>
+          </div>
+        </details>
+      </section>
+
+      <div class="row">
+        <button class="btn primary block" id="go" type="button" data-i="search">Search</button>
+        <button class="btn danger block" id="stop" type="button" data-i="cancel" hidden>Cancel</button>
+      </div>
+    </aside>
+
+    <div class="split" id="split1" role="separator"></div>
+
+    <!-- ===================== results ===================== -->
+    <main class="pane center" id="center">
+      <div class="progress" id="progress" hidden>
+        <div class="status" id="status"></div>
+        <div class="bar" id="bar"><i></i></div>
+        <div class="legend" id="legend"></div>
+        <div class="toolbar">
+          <input type="text" id="rfilter" data-ph="filter_ph" dir="auto">
+          <select id="rsort">
+            <option value="found" data-i="sort_found">Found order</option>
+            <option value="path" data-i="sort_path">Path</option>
+            <option value="hits" data-i="sort_hits">Most matches</option>
+            <option value="mtime" data-i="sort_new">Newest</option>
+          </select>
+          <button class="btn sm" id="expand" type="button" data-i="expand">Expand all</button>
+          <button class="btn sm" id="collapse" type="button" data-i="collapse">Collapse all</button>
+          <a class="btn sm" id="export" href="#" data-i="export" hidden>Export CSV</a>
+          <button class="btn sm" id="warns" type="button" hidden></button>
+        </div>
+        <div class="mchips" id="mchips" style="margin-top:8px"></div>
+      </div>
+      <div id="errbox"></div>
+      <div id="list"></div>
+      <div id="sentinel" style="height:1px"></div>
+      <div class="empty" id="welcome">
+        <big data-i="welcome_t"></big>
+        <span data-i="welcome_s"></span>
+      </div>
+    </main>
+
+    <div class="split" id="split2" role="separator"></div>
+
+    <!-- ===================== details ===================== -->
+    <section class="pane detail" id="detail">
+      <div class="dempty" id="dempty"><big data-i="d_empty"></big></div>
+      <div id="dcontent" hidden></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlg-browse">
+  <header><h3 data-i="pick_folder">Choose a folder</h3><button class="btn sm" data-close type="button">✕</button></header>
+  <div class="body"><div class="curpath" id="b-path"></div><div id="b-list"></div></div>
+  <footer>
+    <button class="btn" data-close type="button" data-i="cancel2">Cancel</button>
+    <button class="btn primary" id="b-use" type="button" data-i="use_folder">Use this folder</button>
+  </footer>
+</dialog>
+
+<dialog id="dlg-warn">
+  <header><h3 data-i="warnings">Warnings</h3><button class="btn sm" data-close type="button">✕</button></header>
+  <div class="body" id="warn-body"></div>
+</dialog>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
